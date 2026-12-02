@@ -185,14 +185,20 @@ def render(out_path: Path, dataset_root: Path) -> None:
             )
             ca_boundary.plot(ax=ax, color="none", edgecolor="#444444", linewidth=1.0, zorder=4)
 
+            # Revision (Reviewer 3): undetected ignitions were gray dots that blended with the
+            # translucent blue camera-coverage disks. They are now white-filled circles with a
+            # black outline, drawn above all other layers (high contrast on blue, red and white,
+            # and independent of colour vision).
             ax.scatter(
                 fire_lons[~det],
                 fire_lats[~det],
-                marker=".",
-                s=144,
-                c="gray",
-                alpha=0.75,
-                zorder=6,
+                marker="o",
+                s=46,
+                facecolors="white",
+                edgecolors="black",
+                linewidths=1.1,
+                alpha=1.0,
+                zorder=8,
             )
             ax.scatter(
                 fire_lons[det],
@@ -270,12 +276,12 @@ def render(out_path: Path, dataset_root: Path) -> None:
         h_und = Line2D(
             [],
             [],
-            marker=".",
+            marker="o",
             linestyle="None",
-            color="gray",
-            markerfacecolor="gray",
-            alpha=0.75,
-            markersize=10,
+            markerfacecolor="white",
+            markeredgecolor="black",
+            markeredgewidth=1.3,
+            markersize=9,  # revision T13: enlarged so the legend glyph matches the map symbol
             label="Ignitions: undetected",
         )
         leg = fig.legend(

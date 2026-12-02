@@ -63,8 +63,9 @@ report/
 
 CODEBASE.md                         — full codebase reference for developers and agents
 cameras.json                        — ALERTCalifornia camera metadata
-environment.yml                     — Python environment (Linux / HPC)
-environment_macos.yml               — Python environment (macOS)
+environment.yml                     — Python environment of the Linux / HPC benchmark runs
+environment_macos.yml               — Python environment for the figures (macOS Intel/Apple silicon, Linux; also used by the Dockerfile)
+Dockerfile                          — linux/amd64 image that runs ./reproduce_figures.sh (see "Intel macOS / Docker")
 ```
 
 ## Installation
@@ -74,17 +75,79 @@ environment_macos.yml               — Python environment (macOS)
 We use Python 3.10. Create and activate the conda environment:
 
 ```bash
-conda env create -f environment.yml         # Linux / HPC  -> env name: juliaenv
-conda activate juliaenv
-# or, on macOS (includes the geopandas/rasterio geospatial stack):
-conda env create -f environment_macos.yml   # macOS        -> env name: wf
+# Figure pipeline and geospatial scripts (macOS or Linux; recommended):
+conda env create -f environment_macos.yml   # -> env name: wf
 conda activate wf
+# Julia/HPC benchmark environment used on the cluster (Linux):
+conda env create -f environment.yml         # -> env name: juliaenv
+conda activate juliaenv
 ```
 
-The Linux/HPC env is named `juliaenv` and the macOS env is named `wf`. The
-geo-dependent figures (Fig 3, Fig 5, Fig 6) need `geopandas`, `rasterio`, and
-`pyproj`; these are included in the macOS `wf` env. Add them to `juliaenv` if you
-generate those figures on Linux.
+Despite its name, `environment_macos.yml` (env `wf`) is the recommended environment
+for `./reproduce_figures.sh` on any OS: it pins the geospatial stack from conda-forge
+(see "Intel macOS / Docker" below) and is also the environment of the `Dockerfile`.
+`environment.yml` (env `juliaenv`) records the Linux/HPC environment used to run the
+benchmark; it does not include `geopandas` or `pyproj`, which the geo-dependent
+figures (Fig 3, Fig 5, Fig 6) need.
+
+### Intel macOS / Docker
+
+`environment_macos.yml` installs the whole geospatial stack from **conda-forge only**,
+with GDAL, rasterio, geopandas, pyogrio, pyproj and shapely pinned to versions that
+conda-forge builds against each other (GDAL 3.10, rasterio 1.4.3, geopandas 1.1.2,
+pyogrio 0.11.0, pyproj 3.7.1, shapely 2.1.2; Python 3.10.13, NumPy 2.2, matplotlib
+3.10.7). The same file solves for Intel macOS (`osx-64`), Apple silicon (`osx-arm64`)
+and Linux (`linux-64`). We installed it for `osx-64` under Rosetta 2 on an
+Apple-silicon Mac (see below), natively on `osx-arm64`, and on `linux-64` inside the
+Docker image; we have not tested it on a physical Intel Mac. At solver level, for
+macOS 11 or later conda selects exactly the tested `osx-64` package set; macOS
+10.13–10.15 also solve, with older builds of some low-level libraries (not tested).
+OpenCV is not part of the
+environment (no figure script needs it); the optional video-export helpers in
+`code/displays.py` need `conda install -n wf -c conda-forge "py-opencv=4.12.0=headless*"`
+(macOS 11 or later on Intel; checked at solver level only, not installed in our tests).
+
+**Intel macOS.** Use a conda-forge based installer (Miniforge is
+recommended); if an earlier attempt left a broken `wf` env, remove it first:
+
+```bash
+conda env remove -n wf          # only if a previous attempt failed
+conda env create -f environment_macos.yml
+conda activate wf
+./reproduce_figures.sh
+```
+
+`./reproduce_figures.sh` starts with Fig 6, which needs the large inputs described
+under "Large inputs" below; without them, run the individual generators for
+Figs 2–5 (Step 2). On Apple silicon, the Intel build can be tested under Rosetta 2 with
+`CONDA_SUBDIR=osx-64 conda env create -f environment_macos.yml -p ./wf-osx64`.
+Figures 3, 5 and 6 use the Latin Modern Roman font when it is installed (e.g. with
+MacTeX); otherwise matplotlib falls back to DejaVu Serif.
+
+**Docker (any OS).** If a native install of GDAL is not possible, the `Dockerfile`
+builds the same pinned environment in a `linux/amd64` image (it also runs on
+Apple-silicon Macs through Docker Desktop's emulation) and runs
+`./reproduce_figures.sh`:
+
+```bash
+docker build --platform linux/amd64 -t wildfire-drone-routing .
+mkdir -p figures_out
+docker run --rm --platform linux/amd64 \
+  -v "$PWD/figures_out:/opt/wildfire_drone_routing/paper/Nature_Wildfires/Figures" \
+  -v "$PWD/fig6_inputs/data:/opt/wildfire_drone_routing/code/dataset_creation/nature_dataset_creation/data:ro" \
+  -v "$PWD/fig6_inputs/California2020Dataset_Day1:/opt/wildfire_drone_routing/California2020Dataset_Day1:ro" \
+  wildfire-drone-routing
+```
+
+PNGs are written to `figures_out/` and PDFs to `figures_out/pdf/`. The last two
+mounts provide the large Fig-6 inputs (see "Large inputs" below): place the
+`raw_creation_inputs/` items in `fig6_inputs/data/` and `day1_wfpi_2020/` in
+`fig6_inputs/California2020Dataset_Day1/`. `./reproduce_figures.sh` starts with
+Fig 6 and stops if these inputs are missing; to regenerate only Figs 2–5 without
+them, run the individual generators listed in Step 2, e.g.
+`docker run --rm --platform linux/amd64 -v "$PWD/figures_out:/opt/wildfire_drone_routing/paper/Nature_Wildfires/Figures" wildfire-drone-routing python paper/Nature_Wildfires/make_figure3_frontier.py`.
+The image does not include Julia or Gurobi (benchmark Step 1); the figures are
+regenerated from the committed benchmark outputs.
 
 ### Julia
 
@@ -120,6 +183,25 @@ is also committed, along with the cached WFPI geo-referencing
 (`code/dataset_creation/nature_dataset_creation/wfpi_georef.json`), so the geospatial
 figures need no raster archives.
 
+**Restored 2021 fires.** `California2021Dataset/` holds 1,036 fires: the 981 of the
+original build plus 55 fires that the dataset script had dropped because their
+discovery date is one of the 27 days in 2021 without a WFPI forecast-2 archive. The
+benchmark does not use those forecasts (routing and simulation use the static risk map
+and each fire's ignition cell, date and time), so these fires are added back: the 55 are
+appended by `code/dataset_creation/nature_dataset_creation/add_restored_2021_fires.py`
+without changing any existing scenario file or config entry. Their offsets (ignition
+lead before discovery) are the values the original seeded draw gives them without the
+filter, and one duplicate record (`Frisco_2021-CAENF-001854`, same fire ID and cell as
+the kept `FRISCO_2021-CAENF-001854`) is skipped. To rebuild from the raw inputs below,
+run `create_california_2021_dataset.py` and then `add_restored_2021_fires.py`.
+Their per-fire results sit next to each original 2021 CSV in `paper/final_report/csv/`
+as `<original>_plus55.csv` (`_complete_plus55.csv` for \$100M TOP; the original
+file's bytes followed by the 55 new rows; the camera CSVs are
+`alertcalifornia_2021_<R>km_plus55.csv`); the original files are unchanged. The table
+and figure scripts pick these variants (`resolve_routing_csv` in
+`paper/final_report/generate_final_report.py`) and stop with an error if a 2021 CSV
+does not list exactly the fires of `California2021Dataset/scenarii/`.
+
 ### Large inputs (only for dataset creation / Fig 6)
 
 The following are **not** needed to reproduce the benchmark or Figures 2–5 — they are
@@ -154,6 +236,12 @@ this is needed for the benchmark or Figures 2–5, which use the committed Tier-
 > jump straight to **Step 2** to regenerate the figures. The full pipeline (Step 1)
 > only needs to be re-run to reproduce those artifacts from scratch, and requires
 > a Gurobi license and ideally an HPC cluster (the datasets are committed).
+>
+> **Gurobi licence.** Every figure and table in the paper regenerates from the
+> committed outputs without Gurobi (Steps 2–3). Re-running the placement and
+> routing optimization itself (Step 1) requires a [Gurobi](https://www.gurobi.com/)
+> licence; Gurobi offers free licences for academic use
+> ([academic program](https://www.gurobi.com/academia/academic-program-and-licenses/)).
 
 ### Step 1 — Run the benchmark (optional; needs Gurobi)
 
@@ -177,6 +265,19 @@ python-jl test_budget_placement_station_max_uniform_fixed_drones_2021.py --budge
 # (equivalently: run_benchmark_california2021_yearly.py --budget <B> --sensor-only --time-limit <S>)
 ```
 
+The \$500M solve (ε = 1, 6 h limit) stops at the time limit. It keeps 20 charging stations
+whose removal does not reduce the covered risk. The paper's \$500M deployment (339 stations,
+31 ground sensors, 2,373 drones, \$172.6M) is that solve with these 20 stations and their
+drones removed after solving (359 → 339 stations, \$182.6M → \$172.6M, covered risk
+unchanged):
+
+```bash
+python3 scripts/prune_redundant_stations.py \
+    results/revision/T12/placements/sensor_alloc_GaussianBudget500M_StationMaxUniformFixedDrones_261x161_mean_fullpool_eps1_6h.json
+# -> ..._fullpool_eps1_6h_pruned.json next to the input; same station, sensor and drone layout as
+#    paper/final_report/placement_data/logs/..._fullpool_eps1_6h_pruned.json
+```
+
 **1b. Drone routing + simulation** (per budget × routing strategy; writes one CSV).
 The placement cache from 1a is loaded automatically:
 
@@ -189,6 +290,24 @@ python-jl run_benchmark_california2021_yearly.py --budget 100 --strategy LinearM
 `--budget` ∈ {20, 50, 100, 500}; `--strategy` is a case-insensitive substring
 (`TOPGrowing`, `MaxCov`, `LinearMinTime`). See `--help` for the full option list.
 On a cluster, use the SLURM scripts in Step 4 rather than running these by hand.
+
+> **Determinism of re-runs.** Placement and routing are solved by Gurobi under a
+> time limit (120 s per routing solve by default), so a fresh re-run can return a
+> different near-optimal solution and per-fire results can differ slightly from
+> the deposited CSVs in `paper/final_report/csv/`. Routes are cached per charging
+> station. In the original batch runs at \$75M and \$500M, the yearly jobs ran
+> concurrently and some cached station routes were rewritten between years.
+> Replaying the 981 originally deposited 2021 fires from the final route cache
+> reproduces the deposited results exactly at \$20M, \$50M and \$100M (all
+> strategies), but differs in 8 of the 2,943 fire-strategy rows at \$75M and 52 of
+> 2,943 at \$500M (mostly detection-delay shifts of 1–2 h; 12 rows at \$500M change
+> detection outcome). The rows of the 55 restored 2021 fires (the `_plus55` CSVs)
+> come from a replay against that final route cache; some of these fires are within
+> reach of a station whose cached route was flagged as rewritten (4 at \$75M TOP;
+> 6 / 4 / 11 at \$500M TOP / MaxCov / LinearMinTime; none at other budgets), so their
+> rows use the final cached version of that route.
+> Every table and figure in the paper is
+> computed from the deposited CSVs and regenerates exactly (Steps 2–3).
 
 ### Step 2 — Reproduce figures
 
@@ -224,10 +343,23 @@ python paper/figure4/generate_placement_composite_figure.py
 ### Step 3 — Build result tables
 
 ```bash
-python paper/Nature_Wildfires/scripts/build_table1_detection.py     # -> table1_detection.tex
-python paper/Nature_Wildfires/scripts/build_table2_alertcalifornia.py  # -> table2_alertcalifornia.tex
-python paper/Nature_Wildfires/scripts/collect_runtimes.py           # -> methods_runtime_table.tex
+python paper/Nature_Wildfires/scripts/build_table1_detection.py          # Table 1 -> table1_detection.tex
+python paper/Nature_Wildfires/scripts/build_table2_alertcalifornia.py    # Table 2 -> table2_alertcalifornia.tex
+python paper/Nature_Wildfires/scripts/build_table3_existing_network.py   # numbers in the Results paragraph 'Cost of maintaining
+                                    # or extending the existing network' (no table in the paper) -> table3_existing_network.tex
+python paper/Nature_Wildfires/scripts/compute_pyrologix_quality.py --force
+                                    # Suppl. Table 1 -> appendix_pyrologix_quality.tex (+ JSON audit log appendix_pyrologix_quality.md)
+python paper/Nature_Wildfires/scripts/build_si_table2_existing_drones.py # Suppl. Table 2 -> si_table2_existing_drones.tex
+python paper/Nature_Wildfires/scripts/collect_runtimes.py                # -> methods_runtime_table.tex
 ```
+
+The four table generators (Tables 1-2, Suppl. Tables 1-2) print exactly the manuscript layout of their table (columns,
+labels, number formatting and caption; the Overleaf draft adds only comments and revision-highlight
+markup). They write into `paper/Nature_Wildfires/` by default; `--out <file>` (Table 1) or
+`--out-dir <folder>` (the others) writes elsewhere. The existing-network script and the Suppl. Table 2 generator also take
+`--stdout` and `--list-inputs`. The existing-network script prints a LaTeX table that is not in the paper;
+its break-even and $21-126M figures are the ones quoted in the Results text. The other tables (notation, parameter values) contain no
+computed data and have no generator.
 
 These emit standalone LaTeX table fragments. The manuscript LaTeX source is **not**
 part of this code release, so there is no full-PDF build step (`build_pdf.py`

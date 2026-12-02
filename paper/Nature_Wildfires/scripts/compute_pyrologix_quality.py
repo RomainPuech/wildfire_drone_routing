@@ -1,11 +1,16 @@
-"""Compute Pyrologix predictive quality metrics for California ignition years 2021-2024.
+r"""Compute Pyrologix predictive quality metrics for California ignition years 2021-2024.
 
 Run from the repo root:
     python -u paper/Nature_Wildfires/scripts/compute_pyrologix_quality.py
 
-Outputs:
-    paper/Nature_Wildfires/appendix_pyrologix_quality.md  (JSON audit log)
-    paper/Nature_Wildfires/appendix_pyrologix_quality.tex (LaTeX table snippet)
+Outputs (in --out-dir, default paper/Nature_Wildfires/):
+    appendix_pyrologix_quality.md  (JSON audit log, values rounded to 4 decimals)
+    appendix_pyrologix_quality.tex (Supplementary Table 1, tab:pyrologix_quality)
+
+The .tex file is the table environment exactly as printed in sn-supplementary.tex
+(the enclosing {\renewcommand{\tablename}{Supplementary Table} ...} group belongs to
+the Supplementary Tables section and is not emitted). Medians and ratio are printed
+with 3 decimals, shares and improvements with 1 decimal.
 
 Use --force to recompute even if the JSON log already exists.
 """
@@ -50,28 +55,40 @@ def compute_metrics(risk: np.ndarray, mask: np.ndarray, years: list[int]) -> tup
         rows.append({
             "year": y,
             "n": int(len(files)),
-            "fire_median": round(fire_median, 4),
-            "bg_median": round(bg_median, 4),
-            "ratio": round(fire_median / bg_median, 4) if bg_median > 0 else float("nan"),
-            "pct_above_bg": round(pct_above, 2),
-            "improvement_pp": round(pct_above - 50.0, 2),
+            "fire_median": fire_median,
+            "bg_median": bg_median,
+            "ratio": fire_median / bg_median if bg_median > 0 else float("nan"),
+            "pct_above_bg": pct_above,
+            "improvement_pp": pct_above - 50.0,
         })
     return bg_median, rows
 
 
+# Rounding applied only when writing the JSON audit log; the LaTeX table is
+# formatted from the unrounded values (avoids double rounding).
+JSON_DECIMALS = {"fire_median": 4, "bg_median": 4, "ratio": 4,
+                 "pct_above_bg": 2, "improvement_pp": 2}
+
+
+def rounded_for_log(rows: list[dict]) -> list[dict]:
+    return [{k: (round(v, JSON_DECIMALS[k]) if k in JSON_DECIMALS and isinstance(v, float) else v)
+             for k, v in r.items()} for r in rows]
+
+
 def build_latex_table(rows: list[dict], bg_median: float) -> str:
-    def fmt(x: float, p: int = 2) -> str:
+    """Supplementary Table 1 in the manuscript layout (sn-supplementary.tex)."""
+    def fmt(x: float, p: int) -> str:
         return f"{x:.{p}f}" if isinstance(x, float) else str(x)
 
     tex_rows = []
     for r in rows:
         if r.get("skip"):
             tex_rows.append(
-                f"{r['year']} & 0 & {fmt(bg_median)} & --- & --- & --- \\\\"
+                f"{r['year']} & 0 & --- & {fmt(bg_median, 3)} & --- & --- & --- \\\\"
             )
         else:
             tex_rows.append(
-                f"{r['year']} & {r['n']} & {fmt(r['fire_median'])} & {fmt(bg_median)} & "
+                f"{r['year']} & {r['n']} & {fmt(r['fire_median'], 3)} & {fmt(bg_median, 3)} & "
                 f"{fmt(r['ratio'], 3)} & {fmt(r['pct_above_bg'], 1)}\\% & "
                 f"{fmt(r['improvement_pp'], 1)} \\\\"
             )
@@ -79,8 +96,8 @@ def build_latex_table(rows: list[dict], bg_median: float) -> str:
     caption = (
         "\\textbf{Pyrologix predictive quality for California ignition locations 2021--2024.} "
         "The background median is computed over all valid California cells (Pyrologix is static so the "
-        "background is year-independent). For each year we report the median Pyrologix value at ignition "
-        "cells, its ratio to the background, the share of ignitions whose cell value exceeds the "
+        "background is year-independent). All values are on the 0--1 scale. For each year we report "
+        "the median Pyrologix value at ignition cells, its ratio to the background, the share of ignitions whose cell value exceeds the "
         "background median, and the improvement over the random-baseline 50\\%."
     )
     header = (
@@ -89,7 +106,7 @@ def build_latex_table(rows: list[dict], bg_median: float) -> str:
     )
 
     return (
-        "\\begin{table}[!t]\n"
+        "\\begin{table}[!ht]\n"
         f"\\caption{{{caption}}}\n"
         "\\label{tab:pyrologix_quality}\n"
         "{\\small\n"
@@ -108,10 +125,13 @@ def build_latex_table(rows: list[dict], bg_median: float) -> str:
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--force", action="store_true", help="Recompute even if JSON log exists.")
+    parser.add_argument("--out-dir", type=Path, default=OUT_DIR,
+                        help=f"Directory for the JSON log and .tex table (default: {OUT_DIR}).")
     args = parser.parse_args()
 
-    json_path = OUT_DIR / "appendix_pyrologix_quality.md"
-    tex_path = OUT_DIR / "appendix_pyrologix_quality.tex"
+    args.out_dir.mkdir(parents=True, exist_ok=True)
+    json_path = args.out_dir / "appendix_pyrologix_quality.md"
+    tex_path = args.out_dir / "appendix_pyrologix_quality.tex"
 
     if json_path.exists() and not args.force:
         print(f"JSON log already exists at {json_path}. Use --force to recompute.")
@@ -122,7 +142,7 @@ def main() -> None:
         print(f"Risk shape: {risk.shape}, dtype: {risk.dtype}, range: [{risk.min()}, {risk.max()}]")
         print(f"Mask shape: {mask.shape}, valid cells: {mask.sum()}")
         bg_median, rows = compute_metrics(risk, mask, YEARS)
-        json_path.write_text(json.dumps(rows, indent=2))
+        json_path.write_text(json.dumps(rounded_for_log(rows), indent=2))
         print(f"JSON log written to {json_path}")
 
     print(f"\nbg_median = {bg_median:.4f}")

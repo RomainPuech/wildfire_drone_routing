@@ -18,6 +18,7 @@ import sys
 from pathlib import Path
 
 import matplotlib as mpl
+import matplotlib.patches  # noqa: F401  (mpl.patches.Patch for the CI legend key)
 import matplotlib.pyplot as plt
 import matplotlib.ticker as ticker
 from matplotlib.lines import Line2D
@@ -111,24 +112,29 @@ w1h_hi[0] = 0.0
 # ---------------------------------------------------------------------------
 fig, ax = plt.subplots(figsize=(8, 5))
 
-# Subtle CIs (~10% opacity) — lines drive the read
-CI_ALPHA = 0.10
+# 95% Wilson CIs (revision, Reviewer 3): band opacity raised from 0.10 to 0.30 and thin
+# contour lines drawn at both interval boundaries so the bands stay visible in print.
+CI_ALPHA = 0.15
+CI_EDGE_LW = 0.4
+CI_EDGE_ALPHA = 0.6
+
+
+def ci_band(xv, lo, hi, color):
+    ax.fill_between(xv, lo, hi, color=color, alpha=CI_ALPHA, linewidth=0, zorder=1)
+    for bound in (lo, hi):
+        ax.plot(xv, bound, color=color, linewidth=CI_EDGE_LW, alpha=CI_EDGE_ALPHA,
+                linestyle="-", zorder=2)
+
 
 # ── Overall detection (TOP, within 6 h) ─────────────────────────────────────
-ax.fill_between(
-    x, top6h_lo_arr, top6h_hi_arr,
-    color=BLUE, alpha=CI_ALPHA, linewidth=0, zorder=1,
-)
+ci_band(x, top6h_lo_arr, top6h_hi_arr, BLUE)
 ax.plot(
     x, top6h, color=BLUE, linestyle="-", linewidth=2.2,
     marker="o", markersize=7, zorder=3,
 )
 
 # ── Within-1h detection (TOP) — dashed (6,3) + markers ────────────────────
-ax.fill_between(
-    x, w1h_lo, w1h_hi,
-    color=ORANGE, alpha=CI_ALPHA, linewidth=0, zorder=1,
-)
+ci_band(x, w1h_lo, w1h_hi, ORANGE)
 ax.plot(
     x, w1h, color=ORANGE, linewidth=2.2,
     linestyle=DASH_1H,
@@ -215,6 +221,12 @@ _legend_handles = [
         label="Detected within 1 h (TOP)",
     ),
 ]
+_legend_handles.append(
+    mpl.patches.Patch(
+        facecolor=(0.5, 0.5, 0.5, CI_ALPHA), edgecolor=(0.3, 0.3, 0.3, CI_EDGE_ALPHA),
+        linewidth=CI_EDGE_LW, label="95% Wilson confidence interval",
+    )
+)
 ax.legend(
     handles=_legend_handles,
     loc="lower right",

@@ -5,7 +5,8 @@ Two-panel figure (20M budget | 50M budget).  Each panel plots (left y-axis):
   • Number of ground sensors  (blue solid, circles)
   • Number of drones          (orange dashed, squares)
 And on a right y-axis:
-  • % of CA fires reachable, pooled over 2021–2024 (n = 3,693)  (#1B7837 green, dotted, squares)
+  • % of CA fires reachable, pooled over 2021–2024 (n = N_FIRES, printed at run time;
+    the 2021 set includes the ignitions restored in revision T23)  (#009E73 bluish green, dotted, squares)
 
 X-axis: ground-sensor unit cost (k USD).
 
@@ -51,8 +52,10 @@ from visualize_sensor_placement_2021 import classify_fires_opt, compute_clusters
 COVERAGE_W = 5  # same constant as in visualize_sensor_placement_2021.py
 
 # Reachability is reported over the full California fire population pooled across all
-# benchmark years (2021–2024, n = 3,693) — consistent with Table 1, Figure 3, and
-# Figure 4. The placement geometry is California-wide and year-independent.
+# benchmark years (2021–2024; n = N_FIRES, read from each year's scenarii/ + config and
+# printed at run time) — consistent with Table 1, Figure 3, and Figure 4. The 2021 set
+# includes the ignitions restored in revision T23 (add_restored_2021_fires.py). The
+# placement geometry is California-wide and year-independent.
 FIRE_YEARS = (2021, 2022, 2023, 2024)
 
 
@@ -89,11 +92,15 @@ FIRE_ROWS_OPT, FIRE_COLS_OPT = _load_all_years_fire_cells()
 N_FIRES = len(FIRE_ROWS_OPT)
 
 # ---------------------------------------------------------------------------
-# Style — matches make_figure3_frontier.py exactly
+# Style — layout matches make_figure3_frontier.py
 # ---------------------------------------------------------------------------
-BLUE   = "#2166AC"   # ground sensors
-ORANGE = "#D6604D"   # drones
-GREEN  = "#1B7837"   # % reachable fires
+# Revision (T13 colour-vision check): Okabe-Ito blue / orange / bluish green. The former
+# drones (#D6604D) vs % reachable (#1B7837) pair was a red/green pair that collapses under
+# protanopia (CAM02-UCS Delta E 5.5); the Okabe-Ito trio keeps Delta E >= 20 under
+# deuteranopia and protanopia. Colour names in the caption (blue/orange/green) are unchanged.
+BLUE   = "#0072B2"   # ground sensors   (was #2166AC)
+ORANGE = "#E69F00"   # drones           (was #D6604D)
+GREEN  = "#009E73"   # % reachable fires (was #1B7837)
 DASH_DRONES = (0, (6, 3))
 
 _AX_LBL       = 14 * 1.3

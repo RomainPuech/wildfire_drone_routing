@@ -1,0 +1,242 @@
+{
+ "ground_sensor_locations": [],
+ "charging_station_locations": [
+  [
+   49,
+   56
+  ],
+  [
+   50,
+   68
+  ],
+  [
+   101,
+   62
+  ],
+  [
+   24,
+   30
+  ],
+  [
+   25,
+   54
+  ],
+  [
+   55,
+   21
+  ],
+  [
+   23,
+   47
+  ],
+  [
+   42,
+   53
+  ],
+  [
+   38,
+   29
+  ],
+  [
+   108,
+   70
+  ],
+  [
+   154,
+   42
+  ],
+  [
+   32,
+   50
+  ],
+  [
+   130,
+   72
+  ],
+  [
+   94,
+   62
+  ],
+  [
+   153,
+   75
+  ],
+  [
+   131,
+   59
+  ],
+  [
+   24,
+   23
+  ],
+  [
+   114,
+   77
+  ],
+  [
+   38,
+   36
+  ],
+  [
+   58,
+   33
+  ],
+  [
+   81,
+   65
+  ],
+  [
+   17,
+   27
+  ],
+  [
+   43,
+   65
+  ],
+  [
+   163,
+   74
+  ],
+  [
+   31,
+   35
+  ],
+  [
+   51,
+   49
+  ],
+  [
+   161,
+   81
+  ],
+  [
+   56,
+   56
+  ],
+  [
+   46,
+   75
+  ],
+  [
+   67,
+   24
+  ],
+  [
+   45,
+   16
+  ],
+  [
+   38,
+   22
+  ],
+  [
+   146,
+   78
+  ],
+  [
+   67,
+   63
+  ],
+  [
+   20,
+   37
+  ],
+  [
+   57,
+   73
+  ],
+  [
+   31,
+   27
+  ],
+  [
+   119,
+   68
+  ],
+  [
+   101,
+   69
+  ],
+  [
+   39,
+   76
+  ]
+ ],
+ "drones_per_charging_station": [
+  7,
+  7,
+  7,
+  7,
+  7,
+  7,
+  7,
+  7,
+  7,
+  7,
+  7,
+  7,
+  7,
+  7,
+  7,
+  7,
+  7,
+  7,
+  7,
+  7,
+  7,
+  7,
+  7,
+  7,
+  7,
+  7,
+  7,
+  7,
+  7,
+  7,
+  7,
+  7,
+  7,
+  7,
+  7,
+  7,
+  7,
+  7,
+  7,
+  7
+ ],
+ "camera_locations": [],
+ "device_counts": {
+  "n_ground_sensors": 0,
+  "n_charging_stations": 40,
+  "n_drones": 280,
+  "n_new_cameras": 0
+ },
+ "budget_millions": 20.0,
+ "cost_sensor_millions": 0.1,
+ "cost_station_millions": 0.15,
+ "cost_drone_millions": 0.05,
+ "cost_camera_millions": null,
+ "cam_prefix": "",
+ "cam_max_dist_km": 0.0,
+ "layer": "inputs/residual_r10/static_risk_pyrologix.npy",
+ "candidate_percentile": 0.8,
+ "time_limit": 1800.0,
+ "warm_start": "California2021Dataset/logs/sensor_alloc_GaussianBudget20M_StationMaxGreedyUniform_261x161_mean.json",
+ "wall_seconds": 46.90095496177673,
+ "strategy": "T22_Max_Coverage_Cameras (GreedyUniform copy)",
+ "solver": {
+  "solve_seconds": 29.04293770296499,
+  "objective": 46118.44183397293,
+  "n_ground_candidates": 2519.0,
+  "n_station_candidates": 2519.0,
+  "bound": 46118.44183397295,
+  "covered_risk": 46120.44183397295,
+  "status": "OPTIMAL",
+  "total_risk": 143533.07630191164,
+  "n_camera_candidates": 0.0,
+  "budget_used": 20.0,
+  "has_values": true,
+  "gap_pct": 4.73300310559731e-14,
+  "epsilon": 0.1
+ }
+}

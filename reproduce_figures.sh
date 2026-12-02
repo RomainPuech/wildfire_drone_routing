@@ -7,7 +7,7 @@
 #   paper/Nature_Wildfires/Figures/*.png       manuscript-embedded raster panels
 #
 # Figures produced:
-#   fig01-04  Fig. 6 dataset-construction panels  (generate_paper_2021_dataset_explainer.py)
+#   fig6a/6b  Fig. 6 dataset-construction panels  (generate_paper_2021_dataset_explainer.py)
 #   frontier                                       (make_figure3_frontier.py)
 #   placement_composite                            (figure4/generate_placement_composite_figure.py)
 #   breakeven_costsensitivity_lines                (figure5bis/make_figure5bis_breakeven_lines.py)
@@ -15,12 +15,13 @@
 #
 # Requirements:
 #   * A Python environment with the geospatial stack (geopandas, rasterio, pyproj,
-#     shapely, matplotlib, pandas). On Linux use the pinned conda env:
-#       conda env create -f environment.yml && conda activate juliaenv
+#     shapely, matplotlib, pandas). On macOS or Linux use the pinned conda-forge env:
+#       conda env create -f environment_macos.yml && conda activate wf
+#     or the Dockerfile (see README "Intel macOS / Docker").
 #     Override the interpreter with:  PYTHON=/path/to/python ./reproduce_figures.sh
 #   * Committed Tier-1 data (config/mask/static-risk/scenarii, placement JSONs, caches)
 #     is sufficient for frontier, placement, breakeven, and alertcalifornia.
-#   * fig01-04 additionally need the WFPI archives, USFS ignition CSV, TIGER shapefiles,
+#   * fig6a/6b additionally need the WFPI archives, USFS ignition CSV, TIGER shapefiles,
 #     and California2020Dataset_Day1 (see README "Data" — available on HuggingFace).
 #
 # Usage:
@@ -44,12 +45,12 @@ echo "==> Output PNGs -> $FIGDIR"
 run() { echo; echo "==> $1"; shift; "$@"; }
 
 # ---------------------------------------------------------------------------
-# Fig. 6 panels (fig01-04): PDF (600 dpi) + PNG (600 dpi).
+# Fig. 6 panels (fig6a/fig6b; two panels since the revision): PDF (600 dpi) + PNG (600 dpi).
 # The explainer keys output extension/dir/dpi off FIG_EXT / FIG_OUT_DIR / FIG_DPI.
 # ---------------------------------------------------------------------------
 EXPLAINER="code/dataset_creation/nature_dataset_creation/generate_paper_2021_dataset_explainer.py"
-run "fig01-04 (PDF, 600 dpi)" env FIG_EXT=pdf FIG_OUT_DIR="$PDFDIR" FIG_DPI=600 "$PYTHON" "$EXPLAINER"
-run "fig01-04 (PNG, 600 dpi)" env FIG_EXT=png FIG_OUT_DIR="$FIGDIR" FIG_DPI=600 "$PYTHON" "$EXPLAINER"
+run "fig6a/6b (PDF, 600 dpi)" env FIG_EXT=pdf FIG_OUT_DIR="$PDFDIR" FIG_DPI=600 "$PYTHON" "$EXPLAINER"
+run "fig6a/6b (PNG, 600 dpi)" env FIG_EXT=png FIG_OUT_DIR="$FIGDIR" FIG_DPI=600 "$PYTHON" "$EXPLAINER"
 
 # ---------------------------------------------------------------------------
 # Frontier (Fig. 2): FIG_OUT selects the vector target; default writes the PNG.

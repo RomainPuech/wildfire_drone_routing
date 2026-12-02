@@ -106,7 +106,7 @@ MAX_BATTERY_SUBSTEPS = 7
 DRONE_REACH          = MAX_BATTERY_SUBSTEPS // 2   # = 3 opt-cells one-way
 
 # Single fill + border colour for all drone-reachable unions (Figure 4 style).
-DRONE_REACH_AREA_COLOR = "#2e7d32"
+DRONE_REACH_AREA_COLOR = "#3a3a3a"  # revision T13: was green #2e7d32 (red/green pair on the risk map)
 DRONE_REACH_AREA_LEGEND = "Area reachable by drones"
 
 # California outline (Census tracts dissolved) — same source as `create_california_2021_dataset.py`.
@@ -458,6 +458,7 @@ def draw_operational_fig4_map_on_ax(
     marker_scale: float = 0.5,
     discoverable_marker: str = "x",
     show_drone_count_labels: bool = True,
+    unreachable_style: str = "gray",
 ) -> tuple[object, bool, int, int, list]:
     """
     One operational-scale map (cluster zones, ignitions, ground cells, stations + drone labels)
@@ -484,6 +485,7 @@ def draw_operational_fig4_map_on_ax(
         ndisc_opt,
         fire_leg,
         discoverable_marker=discoverable_marker,
+        unreachable_style=unreachable_style,
     )
     pms.add_ground_sensor_cells(ax, ground_locs_opt)
     pms.add_charging_stations(
@@ -678,8 +680,14 @@ def add_fire_markers(
     legend_items,
     *,
     discoverable_marker: str = "x",
+    unreachable_style: str = "gray",
 ):
-    """Plot fires; ground-sensed ignitions use the same marker as discoverable (no separate layer)."""
+    """Plot fires; ground-sensed ignitions use the same marker as discoverable (no separate layer).
+
+    ``unreachable_style``: "gray" (default, original small translucent gray dots) or "outlined"
+    (revision T13: small white circles with a thin black outline, drawn above the discoverable
+    dots, so they stay visible on the red/yellow risk map independently of colour vision).
+    """
     all_discoverable = list(discoverable) + list(detected_ground)
     n_discoverable = len(all_discoverable)
     n_nd = len(non_disc)
@@ -687,7 +695,11 @@ def add_fire_markers(
     h_nd = h_dx = None
     if non_disc:
         r, c = zip(*non_disc)
-        ax.scatter(c, r, marker=".", s=12, color="gray", alpha=0.6, zorder=5)
+        if unreachable_style == "outlined":
+            ax.scatter(c, r, marker="o", s=9, facecolors="white", edgecolors="black",
+                       linewidths=0.35, alpha=1.0, zorder=6.5)
+        else:
+            ax.scatter(c, r, marker=".", s=12, color="gray", alpha=0.6, zorder=5)
         h_nd = Line2D(
             [],
             [],

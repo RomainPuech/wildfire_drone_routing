@@ -107,7 +107,7 @@ FS_CB_LABEL = 25.0
 FS_CB_TICKS = 23.0
 FS_LEGEND = 46.0
 LINESP_SUB = 1.2
-LEGEND_Y_ANCHOR = -0.032
+LEGEND_Y_ANCHOR = -0.068  # revision T13: was -0.032; legend now has 3 rows (ignitions split)
 # Fire-count box position in axes fraction (upper-right area near CA corner).
 ANNO_X_AXES = 0.73
 ANNO_Y_AXES = 0.90
@@ -128,16 +128,18 @@ def _shared_legend_entries_with_fires() -> list:
     h_gs = pms.line2d_ground_legend()
     h_cs = pms.line2d_charging_legend()
     h_zone = pms.line2d_drone_zone_legend(pms.DEFAULT_FIG4_DRONE_ZONE_ALPHA)
+    # Revision (T13): unreachable ignitions are small white circles with a black outline
+    # (were translucent gray dots, hard to see on the red/yellow risk map).
     h_nd = Line2D(
         [],
         [],
-        marker=".",
+        marker="o",
         linestyle="None",
-        color="gray",
-        markerfacecolor="gray",
-        markersize=5,
-        alpha=0.75,
-        label="_nolegend_",
+        markerfacecolor="white",
+        markeredgecolor="black",
+        markeredgewidth=0.6,
+        markersize=4,
+        label="Ignitions: unreachable",
     )
     h_dx = Line2D(
         [],
@@ -148,13 +150,16 @@ def _shared_legend_entries_with_fires() -> list:
         markerfacecolor="black",
         markersize=5,
         alpha=0.9,
-        label="_nolegend_",
+        label="Ignitions: discoverable",
     )
+    # Revision (T13): one legend row per ignition class so each marker sits directly left of
+    # its own label (the paired "unreachable; discoverable" entry was ambiguous).
     return [
         h_gs,
         h_cs,
         h_zone,
-        (h_nd, h_dx, "Ignitions: unreachable; discoverable"),
+        h_nd,
+        h_dx,
     ]
 
 
@@ -168,7 +173,8 @@ def _load_all_years_fires_opt() -> tuple[np.ndarray, np.ndarray]:
 
     Mirrors ``generate_breakeven_cost_sensitivity_figures._load_fires`` but iterates
     over every ``California<year>Dataset`` (per-year config name) so discoverable /
-    unreachable counts reflect the full 2021–2024 fire population (n = 3,693), matching
+    unreachable counts reflect the full 2021–2024 fire population (n = number of pooled
+    fires, printed at run time), matching
     Table 1 and Figure 3.
     """
     import json
@@ -260,7 +266,8 @@ def render(
     )
     # Layout (risk map / mask / CA outline) is California-wide and year-independent;
     # only the ignition points change. Pool fires across all benchmark years so
-    # discoverable / unreachable counts match Table 1 and Figure 3 (n = 3,693).
+    # discoverable / unreachable counts match Table 1 and Figure 3 (n = pooled fire
+    # count, printed at run time).
     fire_rows_opt, fire_cols_opt = _load_all_years_fires_opt()
     if not boundary_paths_opt:
         print(
@@ -345,6 +352,7 @@ def render(
                 marker_scale=2.0,
                 discoverable_marker=".",
                 show_drone_count_labels=False,
+                unreachable_style="outlined",
             )
             ims.append(im)
             ax.set_xlim(x0, x1)

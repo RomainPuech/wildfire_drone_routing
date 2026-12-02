@@ -5,6 +5,12 @@ per open charging station and binary per-station cell coverage (UniformFixedDron
 
 Optional ``--warm-start`` accepts the same sensor_alloc JSON as greedy-uniform
 (e.g. 100M StationMaxGreedyUniform) to seed Gurobi MIP starts for ground + stations.
+
+``--epsilon`` sets the budget regularization weight (objective: covered risk minus
+epsilon * spend in USD million). Default (-1): automatic, 1.0 for budgets above
+$300M and 0 otherwise, so running without ``--epsilon`` reproduces the paper's
+$500M placement setting (epsilon = 1). The deployment reported in the paper is then
+pruned of redundant charging stations with scripts/prune_redundant_stations.py.
 """
 
 import sys
@@ -193,7 +199,7 @@ if __name__ == "__main__":
         "--epsilon",
         type=float,
         default=-1.0,
-        help="Budget regularization epsilon (default: auto, 0.1 for budget>300M else 0).",
+        help="Budget regularization epsilon, in risk units per USD million (default: auto, 1.0 for budget>300M else 0; the paper's $500M placement uses 1.0).",
     )
     args = parser.parse_args()
     main(

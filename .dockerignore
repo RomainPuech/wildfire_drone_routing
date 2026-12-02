@@ -1,0 +1,14 @@
+# Keep the Docker build context to the committed code and Tier-1 data.
+.git
+**/__pycache__
+**/*.pyc
+.DS_Store
+# Large raw inputs are mounted at run time, never baked into the image.
+California2020Dataset_Day1
+California2021Dataset_Day1
+code/dataset_creation/nature_dataset_creation/data
+fig6_inputs
+figures_out
+# Revision work-in-progress outputs.
+results/revision
+scripts/revision

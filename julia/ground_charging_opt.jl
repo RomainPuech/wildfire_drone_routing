@@ -1221,7 +1221,7 @@ function Max_Coverage_Kernel_Masked_Budget(static_map_file, budget_millions, cos
     println("budget=", budget_millions, "M")
     println("costs: sensor=", cost_sensor_millions, "M, station=", cost_station_millions, "M, drone=", cost_drone_millions, "M")
     println("recompute_kernel=", recompute_kernel)
-    epsilon = budget_millions > 300.0 ? 0.1 : 0.0
+    epsilon = budget_millions > 300.0 ? 1.0 : 0.0
     println("budget regularization epsilon=", epsilon)
 
     if T != 1
@@ -1495,7 +1495,7 @@ function Max_Coverage_Kernel_Masked_Budget_StationMax(static_map_file, budget_mi
     println("recompute_kernel=", recompute_kernel)
     println("max_drones_per_station=", max_drones_per_station)
     println("candidate_percentile=", candidate_percentile)
-    epsilon = budget_millions > 300.0 ? 0.1 : 0.0
+    epsilon = budget_millions > 300.0 ? 1.0 : 0.0
     println("budget regularization epsilon=", epsilon)
 
     if T != 1
@@ -1779,7 +1779,7 @@ function Max_Coverage_Kernel_Masked_Budget_StationMax_Uniform(static_map_file, b
     println("recompute_kernel=", recompute_kernel)
     println("max_drones_per_station=", max_drones_per_station)
     println("candidate_percentile=", candidate_percentile)
-    epsilon = budget_millions > 300.0 ? 0.1 : 0.0
+    epsilon = budget_millions > 300.0 ? 1.0 : 0.0
     println("budget regularization epsilon=", epsilon)
 
     if T != 1
@@ -2046,6 +2046,10 @@ function Max_Coverage_Kernel_Masked_Budget_StationMax_UniformFixedDrones(
     Optional warm_start_file: same JSON as greedy-uniform (ground_sensor_locations,
     charging_station_locations, drones_per_charging_station) — sets MIP start for
     xg and y only (assignment u is left to the solver).
+
+    budget_regularization_epsilon: weight of the spend penalty in the objective
+    (covered risk - epsilon * spend in USD million). A negative value (default -1)
+    selects the automatic value: 1.0 for budgets above 300M, 0.0 otherwise.
     """
 
     time_start = time_ns() / 1e9
@@ -2066,7 +2070,7 @@ function Max_Coverage_Kernel_Masked_Budget_StationMax_UniformFixedDrones(
     if budget_regularization_epsilon >= 0.0
         epsilon = budget_regularization_epsilon
     else
-        epsilon = budget_millions > 300.0 ? 0.1 : 0.0
+        epsilon = budget_millions > 300.0 ? 1.0 : 0.0
     end
     println("budget regularization epsilon=", epsilon)
 
@@ -2356,7 +2360,7 @@ function Max_Coverage_Kernel_Masked_Budget_StationMax_GreedyUniform(static_map_f
     if fixed_drones_per_station > 0
         println("fixed_drones_per_station=", fixed_drones_per_station, " (each open station has exactly this many drones)")
     end
-    epsilon = budget_millions > 300.0 ? 0.1 : 0.0
+    epsilon = budget_millions > 300.0 ? 1.0 : 0.0
     println("budget regularization epsilon=", epsilon)
 
     if T != 1

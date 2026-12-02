@@ -1,45 +1,59 @@
+# Python environment for the figure pipeline (./reproduce_figures.sh) and the
+# geospatial dataset-creation scripts.
+#
+# Despite its historical name, this file is platform-independent: the pins below
+# solve and install from conda-forge for osx-64 (Intel macOS), osx-arm64 (Apple
+# silicon) and linux-64 (used by the Dockerfile). The osx-64 install was tested
+# under Rosetta 2 on Apple silicon (CONDA_SUBDIR=osx-64), not on a physical Intel Mac.
+# Solver-level check (CONDA_OVERRIDE_OSX, nothing installed): for macOS 11 or later
+# the solver selects exactly the tested osx-64 package set; macOS 10.13-10.15 also
+# solve, with older builds of some low-level libraries (untested); 10.12 does not.
+#
+#   conda env create -f environment_macos.yml   # -> env name: wf
+#   conda activate wf
+#
+# Notes
+#   * conda-forge only (no `defaults`): mixing the two channels for the GDAL stack
+#     (gdal / libgdal-core / proj / geos) slows the solve down considerably, and
+#     unpinned versions make the result depend on the install date.
+#   * GDAL, rasterio, geopandas, pyogrio, pyproj and shapely are pinned to versions
+#     that are built against each other on conda-forge for Python 3.10 + NumPy 2.2,
+#     matching the environment that produced the published figures (matplotlib and
+#     freetype are pinned too, so that text rendering matches; matplotlib-base avoids
+#     the Qt GUI toolkit, which the Agg-only figure scripts do not need). geopandas
+#     reads files through pyogrio (0.11.0 is the conda-forge build for GDAL 3.10);
+#     fiona is not needed by any script in this repository.
+#   * OpenCV is not included: no figure or dataset-creation script needs it. Only the
+#     optional video-export helpers in code/displays.py import cv2; to use them, run
+#     `conda install -n wf -c conda-forge "py-opencv=4.12.0=headless*"` (macOS 11 or
+#     later on osx-64; solver-checked only, not installed in our tests). The pip wheels of opencv-python(-headless) 4.11/4.12 require
+#     macOS 13 or later.
+#   * Only the Julia bridge (pure-Python wheels, no compiled code) is installed with
+#     pip, so pip never overwrites packages that conda installed for the GDAL stack.
 name: wf
 channels:
   - conda-forge
-  - defaults
+  - nodefaults
 dependencies:
   - python=3.10.13
   - pip=25.2
   - numpy=2.2
   - pandas=2.3
-  - matplotlib=3.10
+  - matplotlib-base=3.10.7
+  - freetype=2.14.1
+  - fonttools=4.60.0
   - scipy=1.15
   - pillow=11.3
-  - gdal
-  - rasterio
-  - shapely
-  - geopandas
-  - pyproj
-  - fiona
+  - gdal=3.10
+  - rasterio=1.4.3
+  - geopandas=1.1.2
+  - pyogrio=0.11.0
+  - pyproj=3.7.1
+  - shapely=2.1.2
+  - affine=2.4.0
+  - imageio=2.37.0
+  - tqdm=4.67.1
   - pip:
-      - affine==2.4.0
-      - attrs==25.3.0
-      - certifi==2025.8.3
-      - click==8.1.8
-      - click-plugins==1.1.1.2
-      - cligj==0.7.2
-      - contourpy==1.3.2
-      - cycler==0.12.1
-      - filelock==3.19.1
-      - fonttools==4.60.0
-      - imageio==2.37.0
       - julia==0.6.2
       - juliacall==0.9.28
       - juliapkg==0.1.20
-      - kiwisolver==1.4.9
-      - opencv-python==4.12.0.88
-      - packaging==25.0
-      - pyparsing==3.2.5
-      - python-dateutil==2.9.0.post0
-      - pytz==2025.2
-      - semver==3.0.4
-      - six==1.17.0
-      - tomli==2.2.1
-      - tomlkit==0.13.3
-      - tqdm==4.67.1
-      - tzdata==2025.2

@@ -6,6 +6,11 @@ and dataset_summary.json.
 
 Run from project root after create_california_2021_dataset.py has been run once:
     python code/dataset_creation/nature_dataset_creation/remove_2021_fires_missing_wfpi_dates.py
+
+LEGACY -- not part of the current rebuild. create_california_2021_dataset.py already
+applies this filter itself, and the deposited California2021Dataset (1,036 fires)
+deliberately restores the filtered fires with add_restored_2021_fires.py. Running this
+script on the deposited dataset would delete those 55 restored fires again.
 """
 
 import json

@@ -13,6 +13,19 @@ Create California 2021 Wildfire Dataset in the same format as California2020Data
 
 Run from project root:
     python code/dataset_creation/nature_dataset_creation/create_california_2021_dataset.py
+
+**Two-step rebuild of the deposited dataset (1,036 fires).** This script drops the
+fires whose discovery date has no 2021 WFPI forecast-2 zip (step [2]) and writes the
+filtered dataset (981 scenario files as deposited, written on a case-insensitive file
+system where Lion_/LION_2021-CAENF-011521 share one file; it rewrites
+config_california_2021.json from scratch).
+The benchmark does not need those forecasts, so the deposited dataset restores those
+fires afterwards with
+    python code/dataset_creation/nature_dataset_creation/add_restored_2021_fires.py
+which appends 55 fires (scenario files + offset/date/time entries) without changing
+any existing file or entry; see its docstring for the offset and duplicate rules.
+Do not instead remove the date filter here: one random.seed(42) offset stream covers
+all fires, so that would re-draw the offsets of most existing fires.
 """
 
 import os

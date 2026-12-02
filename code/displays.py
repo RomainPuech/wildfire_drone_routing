@@ -1123,18 +1123,28 @@ def _pyrologix_legend_below_map(
     *,
     legend_fontsize: float,
     framed: bool,
+    ncol=None,
+    y_anchor: float = -0.078,
 ) -> None:
-    """Place legend under the map (axes coords). ``entries`` are Artists or (h1, h2, label) tuples."""
+    """Place legend under the map (axes coords). ``entries`` are Artists or (h1, h2, label) tuples.
+
+    ``ncol``: optional number of legend columns (default: automatic, one row up to 4 items).
+    ``y_anchor``: top of the legend in axes coordinates (default -0.078, unchanged).
+    """
     handles, labels, handler_map = _legend_entries_to_handles_labels(entries)
     nh = len(handles)
-    ncol, nrows = _ncol_nrows_for_below_legend(nh)
+    if ncol is None:
+        ncol, nrows = _ncol_nrows_for_below_legend(nh)
+    else:
+        ncol = max(1, int(ncol))
+        nrows = (nh + ncol - 1) // ncol
     bottom = min(0.30, 0.13 + 0.020 * max(0, nrows - 1))
     fig.subplots_adjust(bottom=bottom)
     common = dict(
         handles=handles,
         labels=labels,
         loc="upper center",
-        bbox_to_anchor=(0.5, -0.078),
+        bbox_to_anchor=(0.5, y_anchor),
         bbox_transform=ax.transAxes,
         ncol=ncol,
         columnspacing=0.85,
@@ -1175,6 +1185,10 @@ def plot_pyrologix_valid_region(
     cropped_affine=None,
     legend_fontsize=11,
     title_fontsize=11,
+    legend_ncol=None,
+    legend_y_anchor=-0.078,
+    colorbar_tick_fontsize=13,
+    colorbar_label_fontsize=14,
 ):
     """
     Static risk map (Pyrologix on the WFPI grid): colormap only where valid_mask == 1;
@@ -1217,7 +1231,14 @@ def plot_pyrologix_valid_region(
             ax.add_collection(lc)
         _scatter_fire_layers_bottom_left(ax, fire_layers, H)
         if show_colorbar:
-            _colorbar_inset_top_right(fig, ax, im, label=colorbar_label)
+            _colorbar_inset_top_right(
+                fig,
+                ax,
+                im,
+                label=colorbar_label,
+                tick_fontsize=colorbar_tick_fontsize,
+                label_fontsize=colorbar_label_fontsize,
+            )
 
         if title:
             ax.set_title(title, fontsize=title_fontsize, fontweight="bold")
@@ -1228,6 +1249,8 @@ def plot_pyrologix_valid_region(
                 legend_handles,
                 legend_fontsize=legend_fontsize,
                 framed=False,
+                ncol=legend_ncol,
+                y_anchor=legend_y_anchor,
             )
 
         fig.savefig(

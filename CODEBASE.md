@@ -31,7 +31,7 @@ The framework jointly optimizes:
 
 It then **simulates** each historical wildfire ignition from 2021–2024 against the placed infrastructure and records whether and when the fire would have been detected.
 
-The paper evaluates five budget levels (\$20M, \$50M, \$75M, \$100M, \$500M), three routing strategies (TOP, MaxCov, LinearMinTime), and four years of fires (n = 3,693 total ignitions). Results are stored as CSVs in `paper/final_report/csv/`.
+The paper evaluates five budget levels (\$20M, \$50M, \$75M, \$100M, \$500M), three routing strategies (TOP, MaxCov, LinearMinTime), and four years of fires (n = 3,748 total ignitions: 2021: 1,036 including the 55 restored fires; 2022: 903; 2023: 992; 2024: 817). Results are stored as CSVs in `paper/final_report/csv/`.
 
 ---
 
@@ -93,7 +93,7 @@ report/
 
 cameras.json                    699 ALERTCalifornia camera positions (lat/lon)
 environment.yml                 conda env `juliaenv` (Linux/HPC, Python 3.10)
-environment_macos.yml           conda env `wf` (macOS, includes geopandas)
+environment_macos.yml           conda env `wf` (figures; pinned conda-forge geospatial stack; macOS Intel/Apple silicon and Linux; used by the Dockerfile)
 ```
 
 **Dataset directories** (not in repo, download from HuggingFace):
@@ -546,6 +546,31 @@ Key fields:
 - `scenario_file`: path relative to dataset root for the fire spread grid
 - `wfpi_file`: the daily WFPI burn map to use as routing risk input
 
+### 2021 fire set: restored fires
+
+`California2021Dataset/` has 1,036 scenario files: the 981 written by
+`create_california_2021_dataset.py` plus 55 restored fires. The creation script drops
+fires discovered on the 27 days of 2021 without a WFPI forecast-2 zip; the benchmark
+runner never reads those forecasts (it uses `static_risk_pyrologix.npy`, the scenario
+file and the config's `offset_`/`date_`/`time_` entries), so these fires are added back
+after the (still filtered) creation step.
+`code/dataset_creation/nature_dataset_creation/add_restored_2021_fires.py` appends the
+55 (scenario files + 3 config entries each) and leaves every existing file and entry
+unchanged:
+- **Offsets.** One `random.seed(42)` stream covers all fires. The script checks that the
+  filtered stream reproduces every existing entry, and gives the restored fires the draws
+  of the unfiltered stream. Disabling the filter in the creation script would instead
+  re-draw most existing offsets, so do not do that.
+- **Duplicate.** A restored fire whose base name equals an earlier one case-insensitively
+  (same UNIQFIREID) is skipped: `Frisco_2021-CAENF-001854` (kept: `FRISCO_...`, same cell).
+  The pre-existing pair Lion/LION is left as deposited (two config keys, one file), so the
+  config has 3,111 keys for 1,036 files.
+- **Rebuild:** `create_california_2021_dataset.py`, then `add_restored_2021_fires.py`
+  (1,036 files on a case-insensitive file system such as macOS; on a case-sensitive one
+  the creation step also writes a separate `LION_...` file)
+  (`--out-dir`/`--dry-run` to check without writing; re-running is a no-op). The legacy
+  `remove_2021_fires_missing_wfpi_dates.py` would delete the 55 again.
+
 ### Mask format
 
 `mask.npy`: binary `(N, M)` uint8 array. `1` = burnable land, `0` = non-burnable (water, urban, rock). Applied during placement (sensors not placed on masked cells) and routing (drone paths avoid masked cells).
@@ -577,7 +602,7 @@ Manuscript figure numbering (the script-internal names predate the final numberi
 `paper/figure4/` and `paper/figure5bis/` import the shared drawing module
 `paper/breakeven_figure/generate_breakeven_cost_sensitivity_figures.py`.
 
-**Environment note**: Figs 3, 5, 6 require the geospatial stack (geopandas, rasterio, pyproj — the macOS `wf` env, or add those packages to `juliaenv`) for the California state boundary; without it the outline is omitted but the figure still renders. Fig 2 and Fig 4 work with `juliaenv` (Fig 4 still needs the datasets for the % reachable curve).
+**Environment note**: Figs 3, 5, 6 require the geospatial stack (geopandas, rasterio, pyproj — the `wf` env from `environment_macos.yml`, on macOS or Linux, or the Dockerfile) for the California state boundary; without it the outline is omitted but the figure still renders. Fig 2 and Fig 4 work with `juliaenv` (Fig 4 still needs the datasets for the % reachable curve).
 
 **Table scripts** are in `paper/Nature_Wildfires/scripts/`:
 - `build_table1_detection.py` → `table1_detection.tex` (main results table)

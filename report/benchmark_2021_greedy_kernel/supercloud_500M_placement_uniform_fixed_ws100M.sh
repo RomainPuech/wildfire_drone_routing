@@ -34,6 +34,7 @@ echo "500M UniformFixedDrones: warm_start=${WS}, candidate_percentile=0.2, tag=$
 
 python-jl test_budget_placement_station_max_uniform_fixed_drones_2021.py \
   --budget 500 \
+  --epsilon 0.1 \
   --time-limit 3600 \
   --candidate-percentile 0.2 \
   --warm-start "${WS}" \

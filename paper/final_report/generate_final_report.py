@@ -12,6 +12,13 @@
   * The 100-fire benchmark subsample uses ``config_california_2021.json`` and
     ``scenarii/*.npy`` from ``California2021Dataset/`` at the repo root when present;
     if that directory is missing, the copies under ``placement_data/`` are used.
+
+Routing CSVs: importing this module resolves every per-year CSV
+(``resolve_routing_csv``) and checks that each resolved 2021 file lists exactly the
+fires of ``California2021Dataset/scenarii/`` (``check_2021_fire_set``). That check
+needs ``California2021Dataset/scenarii/`` and raises ``FireSetMismatchError`` if it
+is missing or does not match, so the routing tables and figures cannot be built
+without the 2021 dataset.
 """
 from __future__ import annotations
 
@@ -38,27 +45,138 @@ IMG_OUT = OUT / "images"
 ROUTING_YEARS: list[int] = [2021, 2022, 2023, 2024]
 
 
+# Variant suffixes tried for each per-year CSV, most preferred first ("" = the base file).
+#   * ``_complete``: same export with the fires the original run dropped re-simulated
+#     (TOPGrowing 100M 2021 Grassy_2021, 75M 2022 ALEX_2022; all other rows identical).
+#   * ``_plus55``: the base file's bytes followed by the rows of the 55 California 2021
+#     ignitions restored in revision T23 (fires the WFPI-date filter had removed; the
+#     duplicate record ``Frisco_2021-CAENF-001854`` is left out, as LION is for Lion).
+#     Built on the ``_complete`` file where one exists (``_complete_plus55``).
+ROUTING_CSV_VARIANTS: tuple[str, ...] = ("_complete_plus55", "_plus55", "_complete", "")
+
+
+def resolve_routing_csv(base: Path) -> Path:
+    """Return the preferred existing variant of one per-year per-fire CSV.
+
+    ``base`` is the original export (e.g. ``..._20260520_062339.csv`` or, at 500M,
+    ``..._20260523_212551_sensorfix.csv``). Tries ``<stem><suffix>.csv`` for each
+    suffix in ``ROUTING_CSV_VARIANTS`` and returns the first that exists; falls back
+    to ``base`` (``load_rows_multi`` then reports it if it is missing too).
+
+    Raises ``FileNotFoundError`` when both ``<stem>_complete.csv`` and
+    ``<stem>_plus55.csv`` exist but ``<stem>_complete_plus55.csv`` does not: the
+    ``_plus55`` file is then built on the base export and would silently drop the
+    fire(s) that ``_complete`` re-simulated.
+    """
+    def _cand(suffix: str) -> Path:
+        return base.with_name(base.stem + suffix + base.suffix)
+
+    if _cand("_complete").is_file() and _cand("_plus55").is_file() and not _cand("_complete_plus55").is_file():
+        raise FileNotFoundError(
+            f"{_cand('_complete').name} and {_cand('_plus55').name} both exist but "
+            f"{_cand('_complete_plus55').name} does not: the _plus55 file lacks the fire(s) "
+            "re-run in _complete. Build <stem>_complete_plus55.csv (scripts/revision/T23_assemble.py)."
+        )
+    for suffix in ROUTING_CSV_VARIANTS:
+        cand = _cand(suffix)
+        if cand.is_file():
+            return cand
+    return base
+
+
+# Scenario files of the deposited 2021 dataset (981 original + 55 restored in T23). Every
+# 2021 per-fire CSV that a table or figure pools must hold exactly these fires, so a
+# missing ``_plus55`` file fails loudly instead of silently pooling the 981-fire export.
+SCENARII_2021_DIR = ROOT / "California2021Dataset" / "scenarii"
+
+
+class FireSetMismatchError(RuntimeError):
+    """A per-fire 2021 CSV does not hold exactly the fires of California2021Dataset/scenarii."""
+
+
+_SCENARIO_NAMES_2021: set[str] | None = None
+
+
+def scenario_names_2021() -> set[str]:
+    """Base names (``<name>_scenario1.npy`` stems without ``_scenario1``) of the 2021 scenarios."""
+    global _SCENARIO_NAMES_2021
+    if _SCENARIO_NAMES_2021 is None:
+        if not SCENARII_2021_DIR.is_dir():
+            raise FireSetMismatchError(
+                f"{SCENARII_2021_DIR} not found: cannot check that the 2021 per-fire CSVs "
+                "cover the deposited 2021 fire set."
+            )
+        _SCENARIO_NAMES_2021 = {
+            p.name[: -len("_scenario1.npy")] for p in SCENARII_2021_DIR.glob("*_scenario1.npy")
+        }
+    return _SCENARIO_NAMES_2021
+
+
+def check_2021_fire_set(path: Path, name_col: str = "scenario_name") -> None:
+    """Raise ``FireSetMismatchError`` unless ``path`` has one row per 2021 scenario file.
+
+    The fire names in ``name_col`` must be unique and equal the scenario-file base
+    names exactly. The only tolerated difference is an extra scenario file whose name
+    equals a CSV fire case-insensitively (the duplicate record LION/Lion_2021-CAENF-011521
+    gets its own file only on a case-sensitive file system).
+    """
+    expected = scenario_names_2021()
+    with path.open(newline="") as f:
+        names = [r[name_col] for r in csv.DictReader(f)]
+    got = set(names)
+    dups = len(names) - len(got)
+    folded = {n.casefold() for n in got}
+    missing = sorted(n for n in expected - got if n.casefold() not in folded)
+    not_on_disk = sorted(got - expected)
+    if dups or missing or not_on_disk:
+        raise FireSetMismatchError(
+            f"{path.name}: {len(names)} rows, {len(got)} distinct fires, "
+            f"{len(expected)} scenario files in {SCENARII_2021_DIR}. "
+            f"Duplicate rows: {dups}; scenario files without a row: {len(missing)} "
+            f"{missing[:5]}; rows without a scenario file: {len(not_on_disk)} {not_on_disk[:5]}. "
+            "The 2021 per-fire CSV must cover the deposited 2021 dataset (is a *_plus55.csv missing?)."
+        )
+
+
 def _routing_year_paths(budget: int, strat: str) -> list[Path]:
     """Per-year CSV paths for one (budget, strategy) cell, pooled across years.
+
+    Base exports:
 
     * 20/50/100M — 20260520_062339 all-fires export.
     * 75M        — 20260522_170454 all-fires export.
     * 500M       — eps1 pruned placement, 20260523_212551, with the T20
       operational-cell ground-sensor detection fix applied (``_sensorfix``).
+
+    Each base path is passed through ``resolve_routing_csv``, which uses, in order
+    of preference, ``<base>_complete_plus55.csv``, ``<base>_plus55.csv``,
+    ``<base>_complete.csv`` and ``<base>.csv`` (``<base>`` = the ``_sensorfix`` stem
+    at 500M). With the bundled files this selects the ``_plus55`` 2021 CSVs (the
+    981 committed 2021 fires plus the 55 restored in T23), the ``_complete`` files
+    where a dropped fire was re-run, and the original exports otherwise, so every
+    cell pools the same full 2021–2024 fire population. The resolved 2021 file
+    must hold exactly the fires of ``California2021Dataset/scenarii``
+    (``check_2021_fire_set``), otherwise ``FireSetMismatchError`` is raised.
     """
     if budget == 75:
         stamp = "20260522_170454"
     else:
         stamp = "20260520_062339"
     if budget == 500:
-        return [
+        bases = [
             CSV_DIR / f"benchmark_results_yearly_500M_{y}_{strat}_20260523_212551_sensorfix.csv"
             for y in ROUTING_YEARS
         ]
-    return [
-        CSV_DIR / f"benchmark_results_yearly_{budget}M_{y}_{strat}_{stamp}.csv"
-        for y in ROUTING_YEARS
-    ]
+    else:
+        bases = [
+            CSV_DIR / f"benchmark_results_yearly_{budget}M_{y}_{strat}_{stamp}.csv"
+            for y in ROUTING_YEARS
+        ]
+    paths = [resolve_routing_csv(b) for b in bases]
+    for y, p in zip(ROUTING_YEARS, paths):
+        if y == 2021 and p.is_file():
+            check_2021_fire_set(p)
+    return paths
 
 
 # (budget, strategy, mode-label, [per-year CSV paths]) — same §2 cells as final_report.md.

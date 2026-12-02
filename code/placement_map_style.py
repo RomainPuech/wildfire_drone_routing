@@ -2,7 +2,7 @@
 Shared drawing and legend style for placement maps (Nature Fig.~4 and Fig.~5).
 
 Kept in sync with ``paper/breakeven_figure/generate_breakeven_cost_sensitivity_figures.py``
-visual language: ground = blue 1×1 cells, stations = cyan diamonds, drone zones = green wash.
+visual language: ground = blue 1×1 cells, stations = cyan diamonds, drone zones = dark-purple wash.
 """
 
 from __future__ import annotations
@@ -16,8 +16,10 @@ from matplotlib.collections import PolyCollection
 from matplotlib.legend_handler import HandlerTuple
 from matplotlib.lines import Line2D
 
-# Aligned with ``visualize_sensor_placement_2021.DRONE_REACH_AREA_COLOR``
-DRONE_REACH_AREA_COLOR = "#2e7d32"
+# Aligned with ``visualize_sensor_placement_2021.DRONE_REACH_AREA_COLOR``.
+# Revision (colour-vision check, T13): the former green wash (#2e7d32) over the red/yellow
+# risk map was a red/green pair that collapses under protanopia; now viridis dark purple.
+DRONE_REACH_AREA_COLOR = "#3a3a3a"
 DRONE_REACH_AREA_LEGEND = "Area reachable by drones"
 
 # Ground + charging (same as breakeven composite)
@@ -28,10 +30,11 @@ CHARGING_EDGE = "#263238"
 # ``scatter(..., s=…)`` is area in points²; 1.5× smaller linear size than older viz
 CHARGING_DIAMOND_LINEAR_SCALE = 1.0 / 1.5
 CHARGING_DIAMOND_AREA_SCALE = CHARGING_DIAMOND_LINEAR_SCALE**2
-DEFAULT_FIG4_DRONE_ZONE_ALPHA = 0.34
+DEFAULT_FIG4_DRONE_ZONE_ALPHA = 0.45  # revision T13: dark gray wash (was green #2e7d32 at 0.34)
+# distinguishable from the darkest (risk 1.0) cells under normal vision and simulated CVD (T13 audit)
 
 # Pooled 5~km map (``add_cluster_unions``): imshow z=1, fill z=3, zone edges z=4, scatters 5+.
-# Draw the state outline *above* the green wash and zone LineCollections, *below* ignitions/stations.
+# Draw the state outline *above* the drone-zone wash and zone LineCollections, *below* ignitions/stations.
 ZORDER_CALIFORNIA_STATE_OUTLINE = 4.2
 
 __all__ = [
@@ -165,7 +168,7 @@ def draw_california_state_outline(
     State boundary in pooled (operational) pixel coordinates, matching Fig.~5: #444444, 1.0 pt.
 
     Must be drawn *after* the YlOrRd + drone-zone layers so the stroke is not hidden under
-    the green imshow (which uses z=3) or zone edges (z=4).
+    the drone-zone wash imshow (which uses z=3) or zone edges (z=4).
     """
     if not boundary_paths:
         return
