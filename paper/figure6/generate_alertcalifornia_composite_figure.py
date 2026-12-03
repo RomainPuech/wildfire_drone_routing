@@ -230,7 +230,7 @@ def render(out_path: Path, dataset_root: Path) -> None:
             )
             tb.set_clip_on(False)
 
-            subtitle = f"r = {int(radius_km)} km,\n{pct:.0f}% detected"
+            subtitle = f"$r_{{\\mathrm{{cam}}}}$ = {int(radius_km)} km,\n{pct:.0f}% detected"
             ax.annotate(
                 subtitle,
                 xy=(0.5, 0.0),
