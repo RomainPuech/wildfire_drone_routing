@@ -1,11 +1,11 @@
 cff-version: 1.2.0
 message: "If you use this software, please cite it using the metadata below."
-title: "Rapid drone-based wildfire detection achievable at a fraction of damages"
+title: "Drone networks offer a cost-effective approach to rapid wildfire detection"
 abstract: >-
   Infrastructure placement and drone routing optimization models (Julia) and the
   Python pipeline for data preprocessing, simulation, and figure generation used
-  in the paper "Rapid drone-based wildfire detection achievable at a fraction of
-  damages".
+  in the paper "Drone networks offer a cost-effective approach to rapid wildfire
+  detection".
 type: software
 authors:
   - family-names: Puech

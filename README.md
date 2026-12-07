@@ -1,10 +1,10 @@
-# Rapid drone-based wildfire detection achievable at a fraction of damages
+# Drone networks offer a cost-effective approach to rapid wildfire detection
 
 [![DOI](https://zenodo.org/badge/904881844.svg)](https://doi.org/10.5281/zenodo.21301824)
 
 Code for the paper:
 
-> Puech, R., de Moor, D., Trišović, A., & Bertsimas, D. (2026). *Rapid drone-based wildfire detection achievable at a fraction of damages.* [Journal TBD]. DOI: [10.5281/zenodo.21301824](https://doi.org/10.5281/zenodo.21301824)
+> Puech, R., de Moor, D., Trišović, A., & Bertsimas, D. (2026). *Drone networks offer a cost-effective approach to rapid wildfire detection.* Manuscript under review. DOI: [10.5281/zenodo.21301824](https://doi.org/10.5281/zenodo.21301824)
 
 This repository contains the infrastructure placement and drone routing optimization models implemented in Julia, and the Python scripts used for data preprocessing, simulation, and figure generation.
 
@@ -395,11 +395,11 @@ Individual test files (e.g., `test_top_masked.jl`, `test_pso_august_complex_fire
 ## Citation
 
 ```bibtex
-@article{puech2026rapidwildfire,
+@misc{puech2026rapidwildfire,
   author  = {Puech, Romain and de Moor, Danique and Tri\v{s}ovi\'{c}, Ana and Bertsimas, Dimitris},
-  title   = {Rapid drone-based wildfire detection achievable at a fraction of damages},
+  title   = {Drone networks offer a cost-effective approach to rapid wildfire detection},
   year    = {2026},
-  journal = {[Journal TBD]},
+  note    = {Manuscript under review},
   doi     = {10.5281/zenodo.21301824}
 }
 ```
